@@ -1,0 +1,754 @@
+// Salhesh Campus — website CMS + EMIS + fee desk
+// Cloudinary assets are stored as JSON: { url, publicId, resourceType, originalName, bytes }
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/* =====================================================================
+   Accounts
+   ===================================================================== */
+
+enum Role {
+  admin
+  editor
+  emis
+  department
+  teacher
+}
+
+model User {
+  id           String      @id @default(cuid())
+  name         String
+  email        String      @unique
+  password     String
+  role         Role        @default(editor)
+  departmentId String?
+  department   Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  staffId      String?     @unique
+  staff        Staff?      @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  active       Boolean     @default(true)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+/* =====================================================================
+   Website content
+   ===================================================================== */
+
+model Setting {
+  id           String   @id @default("site")
+  campusName   String   @default("Salhesh Campus Lahan")
+  campusNameEn String   @default("Salhesh Campus Lahan")
+  tagline      String   @default("Empowering Futures with Quality Education")
+  affiliation  String   @default("Affiliated to Tribhuvan University")
+  established  String   @default("")
+  address      String   @default("Lahan Municipality-08, Lahan, Siraha")
+  addressEn    String   @default("Lahan-08, Siraha, Nepal")
+  phone        String   @default("")
+  altPhone     String   @default("")
+  email        String   @default("")
+  poBox        String   @default("")
+  panNo        String   @default("")
+  facebook     String   @default("")
+  youtube      String   @default("")
+  instagram    String   @default("")
+  linkedin     String   @default("")
+  mapEmbed     String   @default("")
+  youtubeEmbed String   @default("")
+  logo         Json?
+  chiefName    String   @default("")
+  chiefTitle   String   @default("Campus Chief")
+  chiefPhoto   Json?
+  chiefMessage String   @default("")
+  introduction String   @default("")
+  vision       String   @default("")
+  mission      String   @default("")
+  stats        Json     @default("[]")
+  quickLinks   Json     @default("[]")
+  // homepage sections
+  admissionOpen  Boolean @default(true)
+  admissionTitle String  @default("Admissions are open")
+  admissionText  String  @default("")
+  admissionSteps Json    @default("[]")
+  reasons        Json    @default("[]")
+  testimonials   Json    @default("[]")
+  updatedAt    DateTime @updatedAt
+}
+
+enum NoticeCategory {
+  General
+  Admission
+  Examination
+  Result
+  Scholarship
+  Career
+}
+
+model Notice {
+  id          String         @id @default(cuid())
+  slug        String         @unique
+  title       String
+  body        String         @default("")
+  category    NoticeCategory @default(General)
+  publishedAt DateTime       @default(now())
+  pinned      Boolean        @default(false)
+  published   Boolean        @default(true)
+  cover       Json?
+  attachments Json?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([published, pinned, publishedAt])
+}
+
+enum DepartmentKind {
+  academic
+  administrative
+}
+
+model Department {
+  id          String         @id @default(cuid())
+  slug        String         @unique
+  title       String         @unique
+  kind        DepartmentKind @default(academic)
+  head        String         @default("")
+  description String         @default("")
+  order       Int            @default(0)
+  published   Boolean        @default(true)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  programs  Program[]
+  staff     Staff[]
+  students  Student[]
+  users     User[]
+  feeHeads  FeeHead[]
+  receipts  FeeReceipt[]
+}
+
+enum TermSystem {
+  semester
+  annual
+}
+
+model Program {
+  id           String      @id @default(cuid())
+  slug         String      @unique
+  title        String
+  code         String      @default("")
+  level        String      @default("Bachelor")
+  faculty      String      @default("")
+  departmentId String?
+  department   Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  system       TermSystem  @default(semester)
+  totalTerms   Int         @default(8)
+  duration     String      @default("")
+  seats        String      @default("")
+  fee          String      @default("")
+  eligibility  String      @default("")
+  summary      String      @default("")
+  description  String      @default("")
+  cover        Json?
+  order        Int         @default(0)
+  published    Boolean     @default(true)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  subjects           Subject[]
+  students           Student[]
+  exams              Exam[]
+  attendanceSessions AttendanceSession[]
+  feeStructures      FeeStructure[]
+}
+
+model Slide {
+  id        String   @id @default(cuid())
+  title     String   @default("")
+  caption   String   @default("")
+  linkUrl   String   @default("")
+  linkLabel String   @default("")
+  image     Json?
+  order     Int      @default(0)
+  published Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum PostType {
+  news
+  event
+}
+
+model Post {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  title       String
+  type        PostType  @default(news)
+  summary     String    @default("")
+  body        String    @default("")
+  eventDate   DateTime?
+  venue       String    @default("")
+  publishedAt DateTime  @default(now())
+  cover       Json?
+  published   Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([type, published, publishedAt])
+}
+
+model GalleryItem {
+  id        String   @id @default(cuid())
+  title     String   @default("")
+  album     String   @default("Campus")
+  image     Json?
+  order     Int      @default(0)
+  published Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Download {
+  id        String   @id @default(cuid())
+  title     String
+  category  String   @default("Forms")
+  file      Json?
+  order     Int      @default(0)
+  published Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Popup {
+  id          String    @id @default(cuid())
+  title       String    @default("")
+  image       Json?
+  linkUrl     String    @default("")
+  buttonLabel String    @default("")
+  startsAt    DateTime?
+  endsAt      DateTime?
+  published   Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @default("")
+  phone     String   @default("")
+  subject   String   @default("")
+  body      String
+  read      Boolean  @default(false)
+  ip        String   @default("")
+  createdAt DateTime @default(now())
+}
+
+/** Atomic sequences (receipt bill numbers) */
+model Counter {
+  key   String @id
+  value Int    @default(0)
+}
+
+/* =====================================================================
+   EMIS — academic structure
+   ===================================================================== */
+
+model AcademicYear {
+  id        String    @id @default(cuid())
+  name      String    @unique // e.g. "2082/83"
+  startDate DateTime?
+  endDate   DateTime?
+  isCurrent Boolean   @default(false)
+  createdAt DateTime  @default(now())
+
+  exams Exam[]
+}
+
+/** A course taught in one term (semester or year) of a program */
+model Subject {
+  id            String   @id @default(cuid())
+  code          String   @default("")
+  title         String
+  programId     String
+  program       Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  term          Int      @default(1)
+  creditHours   Float    @default(3)
+  theoryFull    Float    @default(100)
+  theoryPass    Float    @default(35)
+  practicalFull Float    @default(0)
+  practicalPass Float    @default(0)
+  order         Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  assignments        TeachingAssignment[]
+  marks              Mark[]
+  attendanceSessions AttendanceSession[]
+
+  @@index([programId, term])
+}
+
+/** Which teacher teaches which subject (and section) — scopes teacher accounts */
+model TeachingAssignment {
+  id        String   @id @default(cuid())
+  staffId   String
+  staff     Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  subjectId String
+  subject   Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  section   String   @default("")
+  createdAt DateTime @default(now())
+
+  @@unique([staffId, subjectId, section])
+}
+
+/* =====================================================================
+   EMIS — people
+   ===================================================================== */
+
+enum Gender {
+  male
+  female
+  other
+}
+
+enum StudentStatus {
+  active
+  graduated
+  dropout
+  transferred
+  suspended
+}
+
+model Student {
+  id                 String        @id @default(cuid())
+  studentId          String        @unique // campus registration / student ID
+  name               String
+  nameNp             String        @default("")
+  gender             Gender        @default(male)
+  dateOfBirth        DateTime?
+  dobBs              String        @default("")
+  ethnicity          String        @default("")
+  caste              String        @default("")
+  religion           String        @default("")
+  motherTongue       String        @default("")
+  nationality        String        @default("Nepali")
+  citizenshipNo      String        @default("")
+  disability         Boolean       @default(false)
+  disabilityType     String        @default("")
+  // permanent address
+  province           String        @default("")
+  district           String        @default("")
+  municipality       String        @default("")
+  ward               String        @default("")
+  tole               String        @default("")
+  tempAddress        String        @default("")
+  phone              String        @default("")
+  email              String        @default("")
+  // family
+  fatherName         String        @default("")
+  motherName         String        @default("")
+  guardianName       String        @default("")
+  guardianRelation   String        @default("")
+  guardianPhone      String        @default("")
+  guardianOccupation String        @default("")
+  // academic
+  programId          String?
+  program            Program?      @relation(fields: [programId], references: [id], onDelete: SetNull)
+  departmentId       String?
+  department         Department?   @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  term               Int           @default(1) // current semester / year
+  batch              String        @default("") // admission year, e.g. "2082"
+  rollNo             String        @default("")
+  section            String        @default("")
+  shift              String        @default("")
+  tuRegNo            String        @default("")
+  symbolNo           String        @default("")
+  admissionDate      DateTime?
+  status             StudentStatus @default(active)
+  scholarship        String        @default("none")
+  scholarshipName    String        @default("")
+  // previous education
+  prevSchool         String        @default("")
+  prevBoard          String        @default("")
+  prevGrade          String        @default("")
+  prevPassedYear     String        @default("")
+  photo              Json?
+  remarks            String        @default("")
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  attendance AttendanceRecord[]
+  marks      Mark[]
+  receipts   FeeReceipt[]
+  charges    FeeCharge[]
+  documents  StudentDocument[]
+
+  @@index([programId, term, section])
+  @@index([departmentId])
+  @@index([status])
+}
+
+enum StaffType {
+  teaching
+  non_teaching
+}
+
+enum EmploymentType {
+  permanent
+  temporary
+  contract
+  part_time
+  visiting
+}
+
+enum StaffStatus {
+  active
+  on_leave
+  left
+  retired
+}
+
+/** Teachers and staff — one record drives both the website Faculty page and EMIS/HR */
+model Staff {
+  id                 String         @id @default(cuid())
+  slug               String         @unique
+  staffCode          String         @default("")
+  name               String
+  nameNp             String         @default("")
+  post               String         @default("")
+  departmentId       String?
+  department         Department?    @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  type               StaffType      @default(teaching)
+  employment         EmploymentType @default(permanent)
+  status             StaffStatus    @default(active)
+  gender             Gender         @default(male)
+  dateOfBirth        DateTime?
+  ethnicity          String         @default("")
+  disability         Boolean        @default(false)
+  qualification      String         @default("")
+  qualificationLevel String         @default("")
+  specialization     String         @default("")
+  joinDate           DateTime?
+  leftDate           DateTime?
+  citizenshipNo      String         @default("")
+  panNo              String         @default("")
+  address            String         @default("")
+  email              String         @default("")
+  phone              String         @default("")
+  photo              Json?
+  order              Int            @default(0)
+  published          Boolean        @default(true) // show on the website Faculty page
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  user        User?
+  assignments TeachingAssignment[]
+  attendance  StaffAttendance[]
+  leaves      LeaveRequest[]
+
+  @@index([type, status])
+}
+
+/* =====================================================================
+   EMIS — attendance
+   ===================================================================== */
+
+enum AttendanceStatus {
+  present
+  absent
+  late
+  leave
+}
+
+/** One class taken on one day. `key` makes (date, program, term, section, subject) unique even when subject is empty. */
+model AttendanceSession {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  date      DateTime @db.Date
+  programId String
+  program   Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  term      Int
+  section   String   @default("")
+  subjectId String?
+  subject   Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  takenBy   String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  records AttendanceRecord[]
+
+  @@index([programId, term, date])
+}
+
+model AttendanceRecord {
+  id        String            @id @default(cuid())
+  sessionId String
+  session   AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  studentId String
+  student   Student           @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  status    AttendanceStatus  @default(present)
+  remarks   String            @default("")
+
+  @@unique([sessionId, studentId])
+  @@index([studentId])
+}
+
+model StaffAttendance {
+  id       String           @id @default(cuid())
+  staffId  String
+  staff    Staff            @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  date     DateTime         @db.Date
+  status   AttendanceStatus @default(present)
+  checkIn  String           @default("")
+  checkOut String           @default("")
+  remarks  String           @default("")
+
+  @@unique([staffId, date])
+  @@index([date])
+}
+
+/* =====================================================================
+   EMIS — exams and results
+   ===================================================================== */
+
+enum ExamType {
+  internal
+  terminal
+  pre_board
+  final
+  board
+}
+
+model Exam {
+  id              String        @id @default(cuid())
+  title           String
+  type            ExamType      @default(terminal)
+  programId       String
+  program         Program       @relation(fields: [programId], references: [id], onDelete: Cascade)
+  term            Int
+  academicYearId  String?
+  academicYear    AcademicYear? @relation(fields: [academicYearId], references: [id], onDelete: SetNull)
+  startDate       DateTime?
+  resultPublished Boolean       @default(false) // visible on the public result lookup
+  remarks         String        @default("")
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  marks Mark[]
+
+  @@index([programId, term])
+}
+
+model Mark {
+  id        String   @id @default(cuid())
+  examId    String
+  exam      Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  studentId String
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subjectId String
+  subject   Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  theory    Float?
+  practical Float?
+  absent    Boolean  @default(false)
+  enteredBy String   @default("")
+  updatedAt DateTime @updatedAt
+
+  @@unique([examId, studentId, subjectId])
+  @@index([examId, subjectId])
+}
+
+/* =====================================================================
+   Fee desk
+   ===================================================================== */
+
+model FeeHead {
+  id           String      @id @default(cuid())
+  title        String
+  amount       Decimal     @default(0) @db.Decimal(12, 2)
+  departmentId String?
+  department   Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  level        String      @default("")
+  order        Int         @default(0)
+  published    Boolean     @default(true)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+/** Receipts are financial records — voided with a reason, never edited or deleted.
+ *  Student/program/department names are snapshotted so old receipts never change. */
+model FeeReceipt {
+  id              String        @id @default(cuid())
+  billNo          String        @unique
+  date            DateTime      @default(now())
+  studentId       String?
+  student         Student?      @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  studentName     String
+  studentCode     String        @default("")
+  program         String        @default("")
+  departmentId    String?
+  department      Department?   @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  departmentName  String        @default("")
+  heading         String        @default("Fee")
+  lines           Json          @default("[]")
+  subTotal        Decimal       @default(0) @db.Decimal(12, 2)
+  scholarship     Decimal       @default(0) @db.Decimal(12, 2)
+  previousBalance Decimal       @default(0) @db.Decimal(12, 2)
+  rebate          Decimal       @default(0) @db.Decimal(12, 2)
+  total           Decimal       @default(0) @db.Decimal(12, 2)
+  paid            Decimal       @default(0) @db.Decimal(12, 2)
+  advance         Decimal       @default(0) @db.Decimal(12, 2)
+  amountInWords   String        @default("")
+  paymentMethod   String        @default("Cash") // one of PAYMENT_METHODS
+  bank            String        @default("")
+  depositedBy     String        @default("self")
+  remarks         String        @default("")
+  receivedBy      String        @default("")
+  voided          Boolean       @default(false)
+  voidReason      String        @default("")
+  createdAt       DateTime      @default(now())
+
+  @@index([departmentId, date])
+  @@index([studentId])
+}
+
+/** What a class (program + semester/year, optionally one batch) is billed — copied into FeeCharge rows */
+model FeeStructure {
+  id        String   @id @default(cuid())
+  title     String
+  programId String
+  program   Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  term      Int
+  batch     String   @default("") // "" = every batch
+  lines     Json     @default("[]") // [{ label, amount }]
+  total     Decimal  @default(0) @db.Decimal(12, 2)
+  dueDate   DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  charges FeeCharge[]
+
+  @@unique([programId, term, batch, title])
+}
+
+/** One amount a student owes. Balance = Σ charges − Σ (paid + scholarship + rebate) on unvoided receipts. */
+model FeeCharge {
+  id          String        @id @default(cuid())
+  studentId   String
+  student     Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  structureId String?
+  structure   FeeStructure? @relation(fields: [structureId], references: [id], onDelete: SetNull)
+  title       String
+  term        Int           @default(0)
+  amount      Decimal       @db.Decimal(12, 2)
+  dueDate     DateTime?
+  remarks     String        @default("")
+  createdBy   String        @default("")
+  createdAt   DateTime      @default(now())
+
+  @@unique([studentId, structureId])
+  @@index([studentId])
+}
+
+/* =====================================================================
+   EMIS — documents, leave, messaging
+   ===================================================================== */
+
+model StudentDocument {
+  id         String   @id @default(cuid())
+  studentId  String
+  student    Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  title      String
+  category   String   @default("Other")
+  file       Json
+  uploadedBy String   @default("")
+  createdAt  DateTime @default(now())
+
+  @@index([studentId])
+}
+
+model LeaveType {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  daysPerYear Int      @default(0) // 0 = no fixed quota
+  paid        Boolean  @default(true)
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  requests LeaveRequest[]
+}
+
+enum LeaveStatus {
+  pending
+  approved
+  rejected
+  cancelled
+}
+
+model LeaveRequest {
+  id          String      @id @default(cuid())
+  staffId     String
+  staff       Staff       @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  leaveTypeId String
+  leaveType   LeaveType   @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
+  fromDate    DateTime    @db.Date
+  toDate      DateTime    @db.Date
+  days        Float // working days (Saturdays skipped); 0.5 for a half day
+  halfDay     Boolean     @default(false)
+  reason      String      @default("")
+  status      LeaveStatus @default(pending)
+  appliedBy   String      @default("")
+  reviewedBy  String      @default("")
+  reviewedAt  DateTime?
+  reviewNote  String      @default("")
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([staffId, fromDate])
+  @@index([status])
+}
+
+/** Log of every SMS/email batch sent from the admin */
+model Broadcast {
+  id         String   @id @default(cuid())
+  channel    String // sms | email
+  audience   String   @default("")
+  subject    String   @default("")
+  body       String
+  recipients Int      @default(0)
+  sent       Int      @default(0)
+  failed     Int      @default(0)
+  errors     Json     @default("[]")
+  sentBy     String   @default("")
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+/* =====================================================================
+   Audit log — who changed what, and when (never edited or deleted from the app)
+   ===================================================================== */
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  userId    String? // no relation, so entries outlive deleted accounts
+  userName  String   @default("")
+  role      String   @default("")
+  action    String // create | update | delete | void | login | login_failed | publish | import | promote | ...
+  entity    String // student | marks | receipt | user | settings | ...
+  entityId  String   @default("")
+  summary   String
+  changes   Json     @default("[]") // [{ field, from, to }]
+  ip        String   @default("")
+
+  @@index([createdAt])
+  @@index([entity, entityId])
+  @@index([userId])
+}

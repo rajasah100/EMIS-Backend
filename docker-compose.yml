@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:17
+    container_name: salhesh-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: salhesh
+      POSTGRES_PASSWORD: salhesh
+      POSTGRES_DB: salhesh
+    ports:
+      - "5434:5432"
+    volumes:
+      - salhesh-pg:/var/lib/postgresql/data
+
+volumes:
+  salhesh-pg:
