@@ -4,6 +4,7 @@ import type { NextConfig } from 'next';
 const config: NextConfig = {
   serverExternalPackages: ['@prisma/client', 'pg', 'bcryptjs', 'cloudinary'],
   poweredByHeader: false,
+  allowedDevOrigins:["192.168.1.72"]
 };
 
 export default config;
